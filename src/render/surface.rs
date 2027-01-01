@@ -18,6 +18,7 @@ use crate::wayland::AppState;
 pub struct SurfaceData {
     pub configured: Arc<Mutex<bool>>,
     pub pending_size: Arc<Mutex<(u32, u32)>>,
+    pub scale: u32,
 }
 
 pub struct MirrorSurface {
@@ -40,12 +41,14 @@ impl MirrorSurface {
         qh: &QueueHandle<AppState>,
         width: u32,
         height: u32,
+        scale: i32,
     ) -> Result<Self> {
         let configured = Arc::new(Mutex::new(false));
         let pending_size = Arc::new(Mutex::new((width, height)));
 
         // Create Wayland surface
         let wl_surface = compositor.create_surface(qh, ());
+        wl_surface.set_buffer_scale(scale);
 
         // Create layer surface
         let layer_surface = layer_shell.get_layer_surface(
@@ -57,6 +60,7 @@ impl MirrorSurface {
             SurfaceData {
                 configured: configured.clone(),
                 pending_size: pending_size.clone(),
+                scale: scale.max(1) as u32,
             },
         );
 
@@ -132,7 +136,8 @@ impl Dispatch<ZwlrLayerSurfaceV1, SurfaceData> for AppState {
             } => {
                 surface.ack_configure(serial);
                 if width > 0 && height > 0 {
-                    *data.pending_size.lock().unwrap() = (width, height);
+                    *data.pending_size.lock().unwrap() =
+                        (width as u32 * data.scale, height as u32 * data.scale);
                 }
                 *data.configured.lock().unwrap() = true;
             }
