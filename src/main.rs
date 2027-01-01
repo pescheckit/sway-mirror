@@ -277,6 +277,7 @@ fn main() -> Result<()> {
                         o.wl_output.clone(),
                         o.width as u32,
                         o.height as u32,
+                        o.scale.max(1),
                     )
                 })
                 .collect()
@@ -291,6 +292,7 @@ fn main() -> Result<()> {
                             o.wl_output.clone(),
                             o.width as u32,
                             o.height as u32,
+                            o.scale.max(1),
                         )
                     })
                 })
@@ -303,7 +305,7 @@ fn main() -> Result<()> {
     }
 
     println!("Mirroring {} to: (scale: {:?})", source_name, cli.scale);
-    for (name, _, w, h) in &target_outputs {
+    for (name, _, w, h, _) in &target_outputs {
         println!("  {} ({}x{})", name, w, h);
     }
 
@@ -339,7 +341,7 @@ fn main() -> Result<()> {
 
         let qh = conn.queue_handle();
 
-        for (name, wl_output, width, height) in &target_outputs {
+        for (name, wl_output, width, height, scale) in &target_outputs {
             let surface = MirrorSurface::new(
                 compositor,
                 layer_shell,
@@ -348,6 +350,7 @@ fn main() -> Result<()> {
                 &qh,
                 *width,
                 *height,
+                *scale,
             )
             .map_err(|e| anyhow::anyhow!("Failed to create surface for {}: {}", name, e))?;
             surfaces.push(surface);
